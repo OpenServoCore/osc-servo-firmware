@@ -1,0 +1,45 @@
+[package]
+name    = "osc-servo-app"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name  = "osc-servo-app"
+path  = "src/main.rs"
+test  = false
+bench = false
+
+[dependencies]
+osc-servo-ch32 = { git = "https://github.com/OpenServoCore/osc-servo-ch32", branch = "main", default-features = false, features = ["rt", "tinymem"] }
+# The program picks the shape of its mem routines: the unrolled memcpy is
+# faster than the byte loop from 3 bytes up on the V006.
+tinymem       = { version = "0.1", features = ["unrolled-memcpy"] }
+tinyboot-ch32 = { version = "0.7.2", default-features = false, features = ["system-flash"] }
+qingke        = { version = "0.8.2", features = ["v2c", "critical-section-impl"] }
+qingke-rt     = { version = "0.8.2", features = ["v2c"] }
+panic-halt    = "1"
+defmt         = { version = "1", optional = true }
+defmt-rtt     = { version = "1", optional = true }
+
+[features]
+default = []
+# The chip family of the board config's `[chip] part`; `cargo xtask` turns it on.
+chip-ch32v006x8x6 = ["osc-servo-ch32/ch32v006x8x6", "tinyboot-ch32/ch32v006x8x6"]
+defmt   = ["dep:defmt", "dep:defmt-rtt", "osc-servo-ch32/defmt"]
+# Debug-link-dumpable probe counters (no wire/table impact).
+bench   = ["osc-servo-ch32/bench"]
+# TEL cost per step, no bus record (`cargo xtask build --telcost`).
+bench-telcost = ["bench", "osc-servo-ch32/bench-telcost"]
+# gamma(k), long ticks and entry lateness (`cargo xtask build --window`).
+bench-window = ["bench", "osc-servo-ch32/bench-window"]
+# The notebooks' experiment image (`cargo xtask build --experiment`).
+experiment = ["osc-servo-ch32/experiment"]
+# The bench image with the loop-margin stimulus, for `osc-lab margin`
+# (`cargo xtask build --margin`).
+margin = ["bench", "osc-servo-ch32/loop-margin"]
+
+[build-dependencies]
+osc-board-spec = { git = "https://github.com/OpenServoCore/osc-board-spec", branch = "main" }

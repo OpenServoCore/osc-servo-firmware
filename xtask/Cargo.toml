@@ -1,0 +1,11 @@
+[package]
+name    = "xtask"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+osc-board-config = { path = "../boards" }
+osc-board-spec   = { git = "https://github.com/OpenServoCore/osc-board-spec", branch = "main" }

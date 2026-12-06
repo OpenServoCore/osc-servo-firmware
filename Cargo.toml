@@ -1,0 +1,72 @@
+cargo-features = ["profile-rustflags"]
+
+[workspace]
+resolver = "2"
+members  = ["app", "boot", "boards", "xtask"]
+# The images build only through `cargo xtask build <board> <rev>`, which
+# names the board config, the chip feature and the target; a plain cargo
+# command covers the host crates.
+default-members = ["boards", "xtask"]
+
+[workspace.package]
+edition    = "2024"
+license    = "MIT OR Apache-2.0"
+repository = "https://github.com/OpenServoCore/osc-servo-firmware"
+
+[profile.dev]
+opt-level     = 3
+lto           = true
+codegen-units = 1
+debug         = 2
+debug-assertions = false
+
+# Bootloader is flash-size-bound and only runs once at startup; size beats speed.
+# The tinyboot crates are mostly bootloader code; the app only confirms the boot.
+[profile.dev.package.osc-servo-boot]
+opt-level = "z"
+
+[profile.dev.package.tinyboot-ch32]
+opt-level = "z"
+
+[profile.dev.package.tinyboot-core]
+opt-level = "z"
+
+[profile.dev.package.tinyboot-protocol]
+opt-level = "z"
+
+# Every function, and every block a predecessor does not fall into, starts
+# 4-aligned (osc-servo-ch32 docs/v006-performance.md). Fat LTO codegens
+# in the binary crate, so this covers the whole app image and not the boot.
+[profile.dev.package.osc-servo-app]
+rustflags = [
+  "-C", "llvm-args=-align-all-nofallthru-blocks=2",
+  "-C", "llvm-args=-align-all-functions=2",
+]
+
+[profile.release]
+opt-level     = 3
+lto           = true
+codegen-units = 1
+panic         = "abort"
+debug         = 2
+
+[profile.release.package.osc-servo-boot]
+opt-level = "z"
+
+[profile.release.package.tinyboot-ch32]
+opt-level = "z"
+
+[profile.release.package.tinyboot-core]
+opt-level = "z"
+
+[profile.release.package.tinyboot-protocol]
+opt-level = "z"
+
+# Every function, and every block a predecessor does not fall into, starts
+# 4-aligned (osc-servo-ch32 docs/v006-performance.md). Fat LTO codegens
+# in the binary crate, so this covers the whole app image and not the boot.
+[profile.release.package.osc-servo-app]
+rustflags = [
+  "-C", "llvm-args=-align-all-nofallthru-blocks=2",
+  "-C", "llvm-args=-align-all-functions=2",
+]

@@ -1,0 +1,25 @@
+[package]
+name    = "osc-servo-boot"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name  = "osc-servo-boot"
+test  = false
+bench = false
+
+[dependencies]
+tinyboot-ch32    = { version = "0.7.2", default-features = false, features = ["system-flash"] }
+tinyboot-ch32-rt = "0.4.1"
+panic-halt       = "1"
+
+[features]
+default = []
+# The chip family of the board config's `[chip] part`; `cargo xtask` turns it on.
+chip-ch32v006x8x6 = ["tinyboot-ch32/ch32v006x8x6"]
+
+[build-dependencies]
+osc-board-spec = { git = "https://github.com/OpenServoCore/osc-board-spec", branch = "main" }

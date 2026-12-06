@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  host:
+    name: build + test (board configs, xtask)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust (nightly + clippy, rustfmt)
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo fmt --check
+        run: cargo fmt --all -- --check
+      - name: cargo clippy
+        run: cargo clippy --tests -- -D warnings
+      - name: cargo test
+        run: cargo test
+
+  # Every board config builds its images, and they link inside the regions
+  # of its chip's memory maps: the app in its flash region, the bootloader
+  # in system flash.
+  images:
+    name: cross-build (every board config)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust (nightly + rust-src + llvm-tools)
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src, llvm-tools, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo xtask clippy (every board config)
+        run: |
+          cargo xtask boards | while read -r board rev; do
+            cargo xtask clippy "$board" "$rev"
+          done
+      - name: cargo xtask build (every board config and image)
+        run: |
+          cargo xtask boards | while read -r board rev; do
+            cargo xtask build "$board" "$rev" --locked
+            for image in --bench --telcost --window --experiment --margin; do
+              cargo xtask build "$board" "$rev" --locked "$image"
+            done
+          done
+      - name: llvm-size
+        run: |
+          size=$(find "$(rustc --print sysroot)" -name llvm-size | head -1)
+          "$size" target/*/riscv32ec_zmmul-unknown-none-elf/release/osc-servo-app \
+                  target/*/riscv32ec_zmmul-unknown-none-elf/release/osc-servo-boot

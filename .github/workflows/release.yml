@@ -1,0 +1,73 @@
+name: Release
+
+# A `vX.Y.Z` tag builds the app and bootloader images of every board config
+# and attaches one zip per board revision to a GitHub release. A manual
+# run, or a pull request that changes the release path, builds the same
+# zips as workflow artifacts and publishes nothing.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/release.yml", "scripts/build-image.sh"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  firmware:
+    name: build and release the firmware images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust (nightly + rust-src + llvm-tools)
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src, llvm-tools
+      - name: Read the firmware version
+        id: version
+        run: |
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' app/Cargo.toml | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match the app version $version" >&2
+            exit 1
+          fi
+      - name: Build the images
+        env:
+          OSC_BUILD_ROOT: ${{ runner.temp }}/osc-build
+        run: scripts/build-image.sh HEAD
+      - name: Package one zip per board revision
+        env:
+          OSC_BUILD_ROOT: ${{ runner.temp }}/osc-build
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          out=$(ls -d "$OSC_BUILD_ROOT"/out/*/)
+          mkdir -p "$RUNNER_TEMP/zips"
+          cargo xtask boards | while read -r board rev; do
+            name=$board-$rev-firmware-$VERSION
+            stage=$RUNNER_TEMP/$name
+            mkdir -p "$stage"
+            for image in app boot; do
+              cp "$out/$board-$rev-$image.elf" "$stage/$image.elf"
+              cp "$out/$board-$rev-$image.bin" "$stage/$image.bin"
+            done
+            cp "boards/$board/$rev.toml" CHANGELOG.md "$stage"/
+            (cd "$stage" && sha256sum *.bin *.elf > SHA256SUMS)
+            (cd "$RUNNER_TEMP" && zip -r "zips/$name.zip" "$name")
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osc-servo-firmware-${{ steps.version.outputs.version }}
+          path: ${{ runner.temp }}/zips/*.zip
+      - name: Publish the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=$(awk '/^## /{n++} n==1' CHANGELOG.md)
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/zips/*.zip \
+            --title "osc-servo-firmware ${{ steps.version.outputs.version }}" --notes "$notes"

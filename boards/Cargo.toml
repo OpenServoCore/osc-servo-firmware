@@ -1,0 +1,14 @@
+[package]
+name        = "osc-board-config"
+version     = "0.1.0"
+edition     = "2024"
+license     = "MIT OR Apache-2.0"
+description = "The board configs of the OpenServoCore servo boards the firmware builds for, one file per board revision, as text."
+repository  = "https://github.com/OpenServoCore/osc-servo-firmware"
+publish     = false
+
+[lib]
+path = "lib.rs"
+
+[dev-dependencies]
+osc-board-spec = { git = "https://github.com/OpenServoCore/osc-board-spec", branch = "main" }

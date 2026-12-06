@@ -1,0 +1,18 @@
+[alias]
+xtask = "run --package xtask --"
+
+[unstable]
+json-target-spec = true
+
+[env]
+DEFMT_LOG = "trace"
+
+[target.riscv32ec_zmmul-unknown-none-elf]
+# `cargo xtask flash <board> <rev>` writes the app ELF over a WCH-LinkE.
+# The boot ELF links at the alias address 0, so the bootloader is flashed
+# from its .bin at 0x1FFF0000 (README.md, Flashing), never with `cargo run`.
+runner = "wlink flash"
+rustflags = [
+  "-C", "link-arg=-Tlink.x",
+  "-C", "link-arg=--nmagic",
+]
