@@ -435,7 +435,7 @@ checksum = "1676756a0eefe05a5df774f9b135193234c148378a1a00b75a01cd9e18d76c01"
 [[package]]
 name = "osc-servo-abi"
 version = "0.1.0"
-source = "git+https://github.com/OpenServoCore/osc-servo-abi?branch=main#f5942386c60276a30bd0b16a61ad2ccafa23d33d"
+source = "git+https://github.com/OpenServoCore/osc-servo-abi?branch=main#ac52844299aa20ebea57f197ba67cd477dab82d0"
 dependencies = [
  "bitflags 2.11.1",
  "control-table",
@@ -491,7 +491,7 @@ dependencies = [
 [[package]]
 name = "osc-servo-core"
 version = "0.2.1"
-source = "git+https://github.com/OpenServoCore/osc-servo-core?branch=main#409f2b83e06aeb9420fba145fecc0588744554ab"
+source = "git+https://github.com/OpenServoCore/osc-servo-core?branch=main#213a28b11292a7133fa5711a79a05f30a760f997"
 dependencies = [
  "bbqueue",
  "control-table",
@@ -506,7 +506,7 @@ dependencies = [
 [[package]]
 name = "osc-servo-drivers"
 version = "0.1.0"
-source = "git+https://github.com/OpenServoCore/osc-servo-drivers?branch=main#c6284eaa410264319a0a8dc744679be073fccf42"
+source = "git+https://github.com/OpenServoCore/osc-servo-drivers?branch=main#7150bd563547dd82782aee17ab878880494ad370"
 dependencies = [
  "control-table",
  "dma-buffers",
