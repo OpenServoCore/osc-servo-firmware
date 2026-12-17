@@ -58,31 +58,50 @@ ntc = "A6"
 shunt_r_mohm = 60
 rail_drop_mv = 250          # SS54 D102 / D103, as 2A
 rail_floor_mv = 3500        # BENCH: the rail walk was on 2A
-vdd_mv = 3300               # BENCH: DMM at the chip pin
-i_window_min_ticks = 64     # BENCH: new gain network, DRV8837 edges
-v_window_min_ticks = 93     # BENCH
-bemf_window_min_ticks = 93  # BENCH
-bridge_min_ticks = 27       # BENCH: DRV8837
-bias_brake_min_ticks = 960  # BENCH
+vdd_mv = 3300               # nominal: a unit's VDD follows its regulator
+# settle-gain: the resistor ladder reads within 1.4 % down to 36 ticks; held at
+# 64 by the motor's 2 % floor, measured on 2A only.
+i_window_min_ticks = 64
+# sample-timing: the terminal 1 % floor is 84 ticks at 7.4 and 3.7 V.
+v_window_min_ticks = 93
+bemf_window_min_ticks = 93
+# sample-timing: tap on lag less off lag, the larger of 13 - 7 and 19 - 5 ticks.
+bridge_min_ticks = 14
+# settle-gain trough pass: the trough stays within 1 count of rest to 30 % duty.
+bias_brake_min_ticks = 840
 vmotor_divider = { top_ohm = 6_800, bot_ohm = 1_500 }
 vbus_divider = { top_ohm = 6_800, bot_ohm = 1_500 }
 vmotor_bias = { top_ohm = 470, bot_ohm = 100 }
 ntc = { pullup_ohm = 10_000, r25_ohm = 10_000, beta = 3950, site = "Air" }  # R413 / TH401
 
-[calibration.i_settle_gain]   # BENCH: the 2A table; the 12K/1K network settles differently
+# settle-gain: with no correction every rung from 60 ticks reads within 1 % of
+# the settled current, on 5 and 15 ohm, both signs.
+[calibration.i_settle_gain]
 start_ticks = 40
-q15 = [37138, 35303, 34342, 33918, 33643, 33470, 33374, 33259, 33213, 33156, 33103,
-       33052, 33020, 32982, 32938, 32900, 32868, 32841, 32824, 32806, 32785]
+q15 = [
+    32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768,
+    32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768,
+]
 
-[characterization]   # no stage 1 on 3A yet: every word 0
-window_scale_q15 = 0
-terminal_offset_q4 = 0
-brake_loop_mohm = 0
-crest_sample_ticks = 0
-shunt_on_lag_q4 = 0
-tap_on_lag_q4 = 0
-off_lag_q4 = 0
-shunt_settle_q4 = 0
+[characterization]
+# sample-timing results/dev-v006-3A-A.json window_scale, 1.000056: the k the
+# identification notebook's seated burst fit divides R and L by. Q15.
+window_scale_q15 = 32770
+# terminal-chain results/dev-v006-3A-A.json terminal_offset_counts, -1.615
+# counts off the driven tap difference. Q4 counts.
+terminal_offset_q4 = -26
+# bridge-states results/dev-v006-3A-A.json low_side_loop_ohm, 0.1739 ohm.
+brake_loop_mohm = 174
+# sample-timing results/dev-v006-3A-A.json crest_sample_ticks shunt.
+crest_sample_ticks = 31
+# sample-timing results/dev-v006-3A-A.json slow-decay edge lags, each the
+# mean of its 7.4 V and 3.7 V medians as oscnb scales.edge_lags takes it:
+# shunt on 17 / 23, tap on 13 / 19, off 7 / 5, shunt settle 48 / 55.
+# Q4 ticks.
+shunt_on_lag_q4 = 320
+tap_on_lag_q4 = 256
+off_lag_q4 = 96
+shunt_settle_q4 = 824
 
 [defaults]
 pos_min_phys_counts = 0
